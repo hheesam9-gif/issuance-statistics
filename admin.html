@@ -9437,5 +9437,226 @@ function setup(c){
 CFG.forEach(setup);
 })();
 </script>
+<style id="pdf-style">
+.tp-ch{flex-wrap:wrap}
+.tp-pdf{display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border-radius:99px;font-size:12px;font-weight:700;
+  background:color-mix(in srgb,var(--c) 16%,transparent);border:1px solid color-mix(in srgb,var(--c) 45%,transparent);
+  color:var(--text);box-shadow:none;white-space:nowrap}
+.tp-pdf:hover{filter:none;box-shadow:0 0 18px -4px var(--c)}
+.tp-pdf svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+</style>
+
+<script id="pdf-script">
+(function(){
+"use strict";
+var G=function(i){return document.getElementById(i)};
+var cols=G("tpCols");
+if(!cols)return;
+
+var GROUPS=[
+  {key:"third",title:"گروه ثالث",c:"#2f7bff",c2:"#38b6ff"},
+  {key:"nonauto",title:"گروه غیر خودرویی",c:"#e08a00",c2:"#ffb020"},
+  {key:"body",title:"گروه بدنه",c:"#0fa896",c2:"#14d1b8"}
+];
+var LAB={"-1":"امروز","7":"۷ روز اخیر","14":"۱۴ روز اخیر","30":"۳۰ روز اخیر","0":"کل دوره"};
+var ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>';
+
+function low(s){return String(s||"").trim().toLowerCase()}
+function pad(n){return("0"+n).slice(-2)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function rnd(n){return Math.round(Number(n)*100)/100}
+function norm(d){
+  d=typeof normalizeDigits==="function"?normalizeDigits(String(d)):String(d);
+  var m=/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/.exec(d.trim());
+  return m?m[1]+"/"+pad(m[2])+"/"+pad(m[3]):null;
+}
+function todayKey(){
+  try{
+    var p=new Intl.DateTimeFormat("en-u-ca-persian-nu-latn",{year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+    var g=function(t){return p.find(function(x){return x.type===t}).value};
+    return g("year")+"/"+g("month")+"/"+g("day");
+  }catch(e){return ""}
+}
+
+/* ---------- دکمه‌ی PDF بالای هر ستون (هر بار که ستون‌ها دوباره ساخته می‌شن) ---------- */
+function inject(){
+  cols.querySelectorAll(".tp-col").forEach(function(col,i){
+    var head=col.querySelector(".tp-ch");
+    if(!head||!col.querySelector(".tp-cn")||head.querySelector(".tp-pdf")||!GROUPS[i])return;
+    var b=document.createElement("button");
+    b.type="button";b.className="tp-pdf";b.dataset.g=GROUPS[i].key;
+    b.title="دانلود گزارش PDF "+GROUPS[i].title;
+    b.innerHTML=ICON+"<span>دانلود PDF</span>";
+    head.appendChild(b);
+  });
+}
+new MutationObserver(inject).observe(cols,{childList:true});
+inject();
+
+cols.addEventListener("click",function(e){
+  var b=e.target.closest(".tp-pdf");
+  if(b)makePdf(b);
+});
+
+/* ---------- خواندن داده ---------- */
+async function all(table,sel){
+  var r=[],f=0;
+  for(;;){
+    var x=await supabaseClient.from(table).select(sel).range(f,f+999);
+    if(x.error)throw x.error;
+    r.push.apply(r,x.data);
+    if(x.data.length<1000)break;
+    f+=1000;
+  }
+  return r;
+}
+async function soft(t,s){try{return await all(t,s)}catch(e){return[]}}
+
+async function collect(gk,range){
+  var r=await Promise.all([
+    all("orders","username,order_date,order_count"),
+    all("agent_groups","username,grp"),
+    fetchAllUsernames(),
+    soft("leaders","username"),soft("leaders_nonauto","username"),soft("leaders_body","username")
+  ]);
+  var gm=new Map(r[1].map(function(x){return[low(x.username),x.grp]}));
+  var skip=new Set(["h-abbasi"]);
+  r[3].concat(r[4],r[5]).forEach(function(x){skip.add(low(x.username))});
+  function inGroup(u){
+    var k=low(u);if(skip.has(k))return false;
+    var g=gm.get(k);
+    return gk==="third"?!g:g===gk;
+  }
+
+  var ds={},rows=[];
+  r[0].forEach(function(o){
+    var d=norm(o.order_date);if(!d)return;
+    ds[d]=1;rows.push({u:o.username,d:d,v:Number(o.order_count)||0});
+  });
+  var dates=Object.keys(ds).sort();
+  var set=range===-1?[todayKey()]:(range>0?dates.slice(-range):dates);
+  var sset=new Set(set);
+
+  var tot=new Map(),days=new Map();
+  r[2].forEach(function(u){if(inGroup(u)){tot.set(u,0);days.set(u,0)}});
+  rows.forEach(function(o){
+    if(!sset.has(o.d)||!inGroup(o.u))return;
+    tot.set(o.u,(tot.get(o.u)||0)+o.v);
+    if(o.v>0)days.set(o.u,(days.get(o.u)||0)+1);
+  });
+
+  var list=[];
+  tot.forEach(function(v,u){list.push({u:u,v:rnd(v),days:days.get(u)||0})});
+  list.sort(function(a,b){return b.v-a.v||a.u.localeCompare(b.u)});
+  var prev=null,rank=0;
+  list.forEach(function(x,i){
+    if(x.v!==prev){rank=i+1;prev=x.v}
+    x.rank=x.v>0?rank:null;
+  });
+  return{list:list,from:set[0]||"",to:set[set.length-1]||"",ndays:set.length};
+}
+
+/* ---------- ساخت صفحه‌ی گزارش ---------- */
+function build(g,range,d){
+  var list=d.list,n=list.length;
+  var active=list.filter(function(x){return x.v>0}).length;
+  var total=rnd(list.reduce(function(p,c){return p+c.v},0));
+  var avg=active?rnd(total/active):0;
+  var max=list.length?list[0].v:0;
+  var now=new Date(),hm="";
+  try{hm=now.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})}catch(e){}
+  var stamp=todayKey()+" — "+hm;
+  var rangeTxt=LAB[String(range)]+(d.from?" ("+(d.from===d.to?d.from:d.from+" تا "+d.to)+")":"");
+  var fname="گزارش-"+g.title.replace(/\s+/g,"-")+"-"+LAB[String(range)].replace(/\s+/g,"-")+"-"+todayKey().replace(/\//g,"-");
+
+  var body=list.map(function(x){
+    var cls=x.rank===1?"g1":x.rank===2?"g2":x.rank===3?"g3":"";
+    var share=total&&x.v>0?(Math.round(x.v/total*1000)/10)+"%":"—";
+    var w=max?Math.max(x.v>0?2:0,x.v/max*100):0;
+    return '<tr class="'+cls+(x.v<=0?" z":"")+'">'+
+      '<td class="rk"><span>'+(x.rank||"—")+'</span></td>'+
+      '<td class="un">'+esc(x.u)+'</td>'+
+      '<td class="bar"><i style="width:'+w.toFixed(1)+'%"></i></td>'+
+      '<td class="num">'+x.v+'</td>'+
+      '<td class="num">'+x.days+'</td>'+
+      '<td class="num">'+share+'</td></tr>';
+  }).join("");
+
+  return '<!DOCTYPE html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><title>'+esc(fname)+'</title>'+
+  '<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet">'+
+  '<style>'+
+  '@page{size:A4;margin:12mm 11mm 14mm}'+
+  '*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}'+
+  'body{margin:0;font-family:Vazirmatn,Tahoma,Arial,sans-serif;color:#161b33;font-size:12px;background:#fff}'+
+  '.hd{position:relative;overflow:hidden;padding:20px 24px;border-radius:16px;color:#fff;background:linear-gradient(120deg,'+g.c+','+g.c2+')}'+
+  '.hd::after{content:"";position:absolute;left:-40px;top:-60px;width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,.14)}'+
+  '.hd h1{margin:0 0 6px;font-size:22px;font-weight:800}'+
+  '.hd p{margin:0;font-size:12.5px;opacity:.95;line-height:1.9}'+
+  '.hd .tag{position:absolute;left:22px;bottom:16px;font-size:11px;opacity:.9;direction:ltr}'+
+  '.st{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:14px 0 16px}'+
+  '.st div{padding:11px 12px;border-radius:12px;background:#f3f6ff;border:1px solid #dfe6fb;border-top:3px solid '+g.c+'}'+
+  '.st b{display:block;font-size:18px;font-weight:800;direction:ltr;text-align:right;color:#161b33}'+
+  '.st span{font-size:11px;color:#5a6088}'+
+  'table{width:100%;border-collapse:separate;border-spacing:0 4px}'+
+  'thead{display:table-header-group}'+
+  'th{padding:9px 10px;font-size:11px;font-weight:700;color:#fff;background:'+g.c+';text-align:right}'+
+  'th:first-child{border-radius:0 10px 10px 0}th:last-child{border-radius:10px 0 0 10px}'+
+  'td{padding:8px 10px;background:#f7f9ff;border-top:1px solid #e5eafb;border-bottom:1px solid #e5eafb;font-size:12px}'+
+  'td:first-child{border-right:1px solid #e5eafb;border-radius:0 10px 10px 0}'+
+  'td:last-child{border-left:1px solid #e5eafb;border-radius:10px 0 0 10px}'+
+  'tr{break-inside:avoid;page-break-inside:avoid}'+
+  '.rk{width:46px}.rk span{display:inline-grid;place-items:center;min-width:26px;height:26px;border-radius:8px;font-weight:800;font-size:11.5px;background:#e3e9fb}'+
+  '.un{direction:ltr;unicode-bidi:plaintext;text-align:right;font-weight:700;width:170px}'+
+  '.bar{width:auto}.bar i{display:block;height:7px;border-radius:9px;background:linear-gradient(90deg,'+g.c+','+g.c2+')}'+
+  '.num{direction:ltr;text-align:right;font-weight:700;font-variant-numeric:tabular-nums;width:70px}'+
+  '.g1 td{background:#fff7dc;border-color:#f1dc9a}.g1 .rk span{background:linear-gradient(135deg,#ffe08a,#e0a21f);color:#3b2a05}'+
+  '.g2 td{background:#f3f5fb;border-color:#d5dbee}.g2 .rk span{background:linear-gradient(135deg,#eef1fb,#8f99bb);color:#23273d}'+
+  '.g3 td{background:#fff1e6;border-color:#efc9a8}.g3 .rk span{background:linear-gradient(135deg,#f3be98,#b0683a);color:#fff}'+
+  '.z td{color:#8a90b0;background:#fbfcff}.z .rk span{background:#eef0f8;color:#8a90b0}'+
+  '.ft{margin-top:14px;padding-top:10px;border-top:1px solid #dfe6fb;display:flex;justify-content:space-between;font-size:10.5px;color:#7a80a3}'+
+  '.noprint{position:fixed;top:12px;left:12px}.noprint button{padding:9px 16px;border:0;border-radius:10px;background:'+g.c+';color:#fff;font:inherit;font-weight:700;cursor:pointer}'+
+  '@media print{.noprint{display:none}}'+
+  '</style></head><body>'+
+  '<div class="noprint"><button onclick="window.print()">چاپ / ذخیره PDF</button></div>'+
+  '<div class="hd"><h1>گزارش رتبه‌بندی نمایندگان — '+esc(g.title)+'</h1>'+
+  '<p>بازه: '+esc(rangeTxt)+'<br>رتبه‌بندی بر اساس مجموع صدور، از نفر اول تا آخر</p>'+
+  '<div class="tag">'+esc(stamp)+'</div></div>'+
+  '<div class="st">'+
+  '<div><b>'+n+'</b><span>کل نماینده‌ها</span></div>'+
+  '<div><b>'+active+'</b><span>نماینده‌ی دارای صدور</span></div>'+
+  '<div><b>'+total+'</b><span>مجموع صدور</span></div>'+
+  '<div><b>'+avg+'</b><span>میانگین هر نماینده‌ی فعال</span></div>'+
+  '<div><b>'+max+'</b><span>بیشترین صدور</span></div></div>'+
+  '<table><thead><tr><th>رتبه</th><th>نام کاربری</th><th>نمودار</th><th>مجموع صدور</th><th>روز فعال</th><th>سهم</th></tr></thead><tbody>'+
+  (body||'<tr><td colspan="6" style="text-align:center;padding:30px">در این بازه آماری ثبت نشده</td></tr>')+
+  '</tbody></table>'+
+  '<div class="ft"><span>پنل مدیریت — '+esc(g.title)+'</span><span>'+n+' نماینده</span></div>'+
+  '<script>window.addEventListener("load",function(){var go=function(){setTimeout(function(){window.focus();window.print()},350)};if(document.fonts&&document.fonts.ready){document.fonts.ready.then(go);setTimeout(go,2500)}else go()})<\/script>'+
+  '</body></html>';
+}
+
+async function makePdf(btn){
+  var g=GROUPS.filter(function(x){return x.key===btn.dataset.g})[0];
+  var seg=G("tpSeg")&&G("tpSeg").querySelector("button.on");
+  var range=seg?parseInt(seg.dataset.n,10):0;
+  if(isNaN(range))range=0;
+
+  /* پنجره باید همین لحظه‌ی کلیک باز بشه تا مرورگر مسدودش نکنه */
+  var w=window.open("","_blank");
+  if(!w){toast("مرورگر پنجره‌ی گزارش رو بلاک کرد؛ Popup رو برای این سایت مجاز کن","error");return}
+  w.document.write('<title>در حال ساخت گزارش...</title><body style="font-family:Tahoma;direction:rtl;text-align:center;padding:60px;color:#444">در حال ساخت گزارش PDF...</body>');
+
+  btn.disabled=true;
+  try{
+    var d=await collect(g.key,range);
+    w.document.open();w.document.write(build(g,range,d));w.document.close();
+  }catch(err){
+    try{w.close()}catch(e){}
+    toast("ساخت PDF ناموفق بود: "+(err.message||err),"error");
+  }
+  btn.disabled=false;
+}
+})();
+</script>
 </body>
 </html>
