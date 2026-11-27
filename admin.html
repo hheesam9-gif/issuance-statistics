@@ -9520,7 +9520,7 @@ async function collect(gk,range){
     soft("leaders","username"),soft("leaders_nonauto","username"),soft("leaders_body","username")
   ]);
   var gm=new Map(r[1].map(function(x){return[low(x.username),x.grp]}));
-  var skip=new Set(["h-abbasi"]);
+  var skip=new Set();
   r[3].concat(r[4],r[5]).forEach(function(x){skip.add(low(x.username))});
   function inGroup(u){
     var k=low(u);if(skip.has(k))return false;
