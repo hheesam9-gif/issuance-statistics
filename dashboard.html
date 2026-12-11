@@ -3886,6 +3886,7 @@ async function startLive() {
     .observe(m, { attributes: true, attributeFilter: ["class"] });
 })();
 </script>
+<script>
 /* ❄️ افزونه‌ی تم زمستانی — فقط وقتی فصل «زمستان» باشه فعال می‌شه */
 (function () {
   const $ = (id) => document.getElementById(id);
@@ -4143,5 +4144,6 @@ async function startLive() {
   if (nameEl) new MutationObserver(sync).observe(nameEl, { childList: true, characterData: true, subtree: true });
   sync();
 })();
+</script>
 </body>
 </html>
