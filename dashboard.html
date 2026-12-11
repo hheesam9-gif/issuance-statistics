@@ -3886,6 +3886,262 @@ async function startLive() {
     .observe(m, { attributes: true, attributeFilter: ["class"] });
 })();
 </script>
+/* ❄️ افزونه‌ی تم زمستانی — فقط وقتی فصل «زمستان» باشه فعال می‌شه */
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const root = document.documentElement;
+  const REDUCE = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const FINE = matchMedia("(hover: hover) and (pointer: fine)").matches;
 
+  const st = document.createElement("style");
+  st.textContent = `
+    #wSnow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 40; display: none; }
+    html.winter #wSnow { display: block; }
+    html.winter .season-fx { display: none; }
+
+    /* تپه‌های برفی پایین صفحه */
+    .w-drift { position: fixed; left: 0; right: 0; bottom: 0; height: 96px; z-index: 0; pointer-events: none; display: none; color: #dfeaff; }
+    html.winter .w-drift { display: block; }
+    .w-drift svg { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; }
+    .w-drift .d1 { opacity: .13; }
+    .w-drift .d2 { opacity: .24; transform: translateY(16px); }
+    [data-theme="light"] .w-drift { color: #fff; filter: drop-shadow(0 -2px 10px rgba(90, 110, 190, .25)); }
+    [data-theme="light"] .w-drift .d1 { opacity: .55; }
+    [data-theme="light"] .w-drift .d2 { opacity: .95; }
+
+    /* برف روی لبه‌ی کارت */
+    .w-frost { position: absolute; top: 0; left: 0; right: 0; height: 26px; z-index: 3; pointer-events: none; display: none;
+      filter: drop-shadow(0 3px 6px rgba(120, 160, 230, .35)); }
+    html.winter .w-frost { display: block; }
+    .w-frost svg { width: 100%; height: 100%; display: block; }
+    .w-frost path { fill: #eef5ff; opacity: .9; }
+
+    /* کلاه بابانوئل */
+    .w-hat { position: absolute; top: -19px; right: -10px; width: 32px; height: 29px; z-index: 3; pointer-events: none;
+      transform: rotate(14deg); display: none; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .3)); }
+    html.winter .w-hat { display: block; }
+
+    /* ❄️ کنار متن‌ها */
+    .w-in { display: none; }
+    html.winter .w-in { display: inline-block; animation: wSpin 6s linear infinite; }
+    @keyframes wSpin { to { transform: rotate(360deg); } }
+    html.winter .stat::before { content: "❄"; position: absolute; top: 5px; left: 8px; font-size: 10px; opacity: .35; pointer-events: none; }
+    html.winter .season-pill { box-shadow: 0 0 18px rgba(150, 200, 255, .25); }
+    html.winter .box { box-shadow: var(--card-shadow), 0 0 70px rgba(140, 190, 255, .14); }
+
+    /* آدم‌برفی */
+    .w-snowman { position: fixed; bottom: 4px; right: max(2vw, calc(50% - 500px - 140px + 20px)); width: 130px; z-index: 1;
+      text-align: center; cursor: pointer; display: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+    html.winter .w-snowman { display: block; }
+    @media (max-width: 1400px) { html.winter .w-snowman { display: none; } }
+    .w-sm { font-size: 104px; line-height: 1; filter: drop-shadow(0 12px 18px rgba(0, 0, 0, .3));
+      animation: wBob 3.6s ease-in-out infinite; transform-origin: 50% 100%; }
+    @keyframes wBob { 0%, 100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-7px) rotate(1.5deg); } }
+    .w-snowman.shake .w-sm { animation: wShake .6s ease; }
+    @keyframes wShake { 0%, 100% { transform: rotate(0) scale(1); } 20% { transform: rotate(-12deg) scale(1.08); } 45% { transform: rotate(10deg) scale(1.1); }
+      70% { transform: rotate(-6deg) scale(1.04); } }
+    .w-bubble { position: absolute; bottom: calc(100% - 4px); right: 4px; width: max-content; max-width: 190px; padding: 8px 13px;
+      border-radius: 15px 15px 4px 15px; font-size: 12.5px; line-height: 1.8; color: var(--text); background: var(--card-bg);
+      border: 1px solid var(--card-border); box-shadow: var(--card-shadow); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      opacity: 0; transform: translateY(8px) scale(.85); transform-origin: 100% 100%; pointer-events: none;
+      transition: opacity .25s ease, transform .35s cubic-bezier(.34, 1.56, .64, 1); }
+    .w-bubble.show { opacity: 1; transform: none; }
+
+    @media (prefers-reduced-motion: reduce) { .w-sm, .w-in { animation: none !important; } }
+  `;
+  document.head.appendChild(st);
+
+  /* ---------- ساخت المان‌ها (یک‌بار) ---------- */
+  let built = false, cv, cx, W, H, flakes = [], running = false, t = 0;
+  let mx = -999, my = -999, sprW, sprB;
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+
+  function sprite(rgb) {
+    const s = document.createElement("canvas");
+    s.width = s.height = 32;
+    const c = s.getContext("2d");
+    const g = c.createRadialGradient(16, 16, 0, 16, 16, 16);
+    g.addColorStop(0, "rgba(" + rgb + ",1)");
+    g.addColorStop(0.4, "rgba(" + rgb + ",.7)");
+    g.addColorStop(1, "rgba(" + rgb + ",0)");
+    c.fillStyle = g; c.fillRect(0, 0, 32, 32);
+    return s;
+  }
+
+  const PHRASES = [
+    "هوا برفیه، سفارش‌ها گرم بمونن 🔥",
+    "یه چایی داغ بخور ☕",
+    "برف‌بازی کنیم؟ ⛄",
+    "آفرین! امروز هم عالی‌ید ✨",
+    "سردمه ولی دلم گرمه 💙",
+    "رکورد بزن تا برف بیشتر ببارید ❄️"
+  ];
+
+  function build() {
+    if (built) return;
+    built = true;
+
+    cv = document.createElement("canvas");
+    cv.id = "wSnow";
+    document.body.appendChild(cv);
+    cx = cv.getContext("2d");
+    sprW = sprite("255,255,255");
+    sprB = sprite("130,165,230");
+    size();
+    addEventListener("resize", size);
+    addEventListener("pointermove", (e) => { mx = e.clientX; my = e.clientY; }, { passive: true });
+    addEventListener("pointerleave", () => { mx = my = -999; });
+
+    /* تپه‌های برفی */
+    const d = document.createElement("div");
+    d.className = "w-drift";
+    d.setAttribute("aria-hidden", "true");
+    d.innerHTML =
+      '<svg class="d1" viewBox="0 0 1440 120" preserveAspectRatio="none"><path fill="currentColor" d="M0 70 C120 20 240 20 360 55 C480 90 600 30 720 40 C840 50 960 95 1080 55 C1200 15 1320 30 1440 62 V120 H0Z"/></svg>' +
+      '<svg class="d2" viewBox="0 0 1440 120" preserveAspectRatio="none"><path fill="currentColor" d="M0 80 C140 50 260 60 380 82 C520 106 640 60 780 66 C920 72 1040 108 1180 78 C1290 56 1380 62 1440 76 V120 H0Z"/></svg>';
+    document.body.appendChild(d);
+
+    /* برف روی کارت */
+    const box = document.querySelector(".box");
+    if (box) {
+      const f = document.createElement("div");
+      f.className = "w-frost";
+      f.setAttribute("aria-hidden", "true");
+      f.innerHTML = '<svg viewBox="0 0 400 26" preserveAspectRatio="none"><path d="M0 0H400V8 C390 8 388 16 378 16 C368 16 366 8 352 8 C338 8 336 20 322 20 C308 20 306 9 290 9 C276 9 272 14 260 14 C248 14 244 7 228 7 C214 7 212 18 198 18 C184 18 182 8 166 8 C152 8 148 13 136 13 C124 13 120 6 106 6 C92 6 90 19 76 19 C62 19 60 9 46 9 C32 9 28 15 16 15 C8 15 4 10 0 10Z"/></svg>';
+      box.appendChild(f);
+    }
+
+    /* کلاه بابانوئل */
+    const av = $("avatar");
+    if (av) {
+      av.insertAdjacentHTML("beforeend",
+        '<svg class="w-hat" viewBox="0 0 40 36" aria-hidden="true"><path d="M4 30 C6 10 20 2 34 8 C30 14 30 22 32 30Z" fill="#ff4d6a"/>' +
+        '<rect x="2" y="26" width="32" height="9" rx="4.5" fill="#fff"/><circle cx="35" cy="8" r="5" fill="#fff"/></svg>');
+    }
+
+    /* ❄ کنار خوش‌اومدید */
+    const greet = document.querySelector(".greet");
+    if (greet) {
+      const s = document.createElement("span");
+      s.className = "w-in"; s.textContent = "❄"; s.style.marginInlineStart = "6px";
+      greet.appendChild(s);
+    }
+
+    /* آدم‌برفی */
+    const sm = document.createElement("div");
+    sm.className = "w-snowman";
+    sm.setAttribute("aria-hidden", "true");
+    sm.innerHTML = '<div class="w-bubble"></div><div class="w-sm">⛄</div>';
+    document.body.appendChild(sm);
+    const bub = sm.querySelector(".w-bubble");
+    let bt = null, last = -1;
+    sm.addEventListener("click", () => {
+      let i; do { i = (Math.random() * PHRASES.length) | 0; } while (i === last);
+      last = i;
+      bub.textContent = PHRASES[i];
+      bub.classList.add("show");
+      sm.classList.remove("shake"); void sm.offsetWidth; sm.classList.add("shake");
+      clearTimeout(bt); bt = setTimeout(() => bub.classList.remove("show"), 2800);
+      burst(70);
+    });
+
+    /* پنجره‌ی پورسانت: سکه ← هدیه و برف */
+    const pm = $("payoutModal");
+    if (pm) new MutationObserver(() => {
+      if (!pm.classList.contains("show") || !root.classList.contains("winter")) return;
+      setTimeout(() => {
+        const c = pm.querySelector(".payout-coin"); if (c) c.textContent = "🎁";
+        pm.querySelectorAll(".pgx-fx span").forEach((s) => {
+          if (s.textContent === "🪙") s.textContent = "❄️";
+          else if (s.textContent === "💰") s.textContent = "🎁";
+        });
+      }, 30);
+    }).observe(pm, { attributes: true, attributeFilter: ["class"] });
+  }
+
+  /* ---------- برف ---------- */
+  const rnd = (a, b) => a + Math.random() * (b - a);
+
+  function mkFlake(top) {
+    const r = Math.random() < 0.14 ? rnd(3.8, 5.5) : rnd(1, 3.4);
+    return { x: rnd(0, W), y: top ? rnd(-30, -5) : rnd(0, H), r, vy: 0.35 + r * 0.22, vx: 0,
+      ph: rnd(0, 6.28), dph: rnd(0.012, 0.03), a: r > 3.6 ? rnd(0.55, 0.85) : rnd(0.35, 0.8),
+      glyph: r > 3.6, rot: rnd(0, 6.28), vr: rnd(-0.02, 0.02) };
+  }
+  function size() {
+    W = innerWidth; H = innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const n = Math.max(40, Math.min(130, Math.floor(W * H / 10000)));
+    flakes = Array.from({ length: n }, () => mkFlake(false));
+  }
+  function burst(n) {
+    for (let i = 0; i < n; i++) {
+      const f = mkFlake(true);
+      f.temp = true; f.vy *= 2.2; f.r = Math.max(f.r, 2); f.a = rnd(0.6, 0.95);
+      f.x = rnd(0, W); f.vx = rnd(-1, 1);
+      flakes.push(f);
+    }
+  }
+
+  function frame() {
+    if (!running) return;
+    requestAnimationFrame(frame);
+    if (document.hidden) return;
+    t += 0.016;
+    const wind = Math.sin(t * 0.35) * 0.45;
+    const light = root.getAttribute("data-theme") === "light";
+    const spr = light ? sB : sW;
+    cx.clearRect(0, 0, W, H);
+    cx.fillStyle = light ? "#7aa2e8" : "#ffffff";
+    cx.textAlign = "center"; cx.textBaseline = "middle";
+    let dead = false;
+    for (const f of flakes) {
+      f.ph += f.dph; f.rot += f.vr;
+      f.x += Math.sin(f.ph) * 0.45 + f.vx + wind * (0.3 + f.r * 0.12);
+      f.y += f.vy;
+      f.vx *= 0.96;
+      const dx = f.x - mx, dy = f.y - my, d2 = dx * dx + dy * dy;
+      if (d2 < 14400 && d2 > 1) {
+        const d = Math.sqrt(d2), k = (1 - d / 120) * 0.5;
+        f.vx += dx / d * k; f.y += dy / d * k * 0.6;
+      }
+      if (f.x < -10) f.x = W + 10; else if (f.x > W + 10) f.x = -10;
+      if (f.y > H + 12) {
+        if (f.temp) { f.dead = true; dead = true; continue; }
+        f.y = -10; f.x = rnd(0, W);
+      }
+      cx.globalAlpha = f.a;
+      if (f.glyph) {
+        cx.save(); cx.translate(f.x, f.y); cx.rotate(f.rot);
+        cx.font = Math.round(f.r * 5) + "px sans-serif";
+        cx.fillText("❅", 0, 0);
+        cx.restore();
+      } else {
+        const s = f.r * 3;
+        cx.drawImage(spr, f.x - s / 2, f.y - s / 2, s, s);
+      }
+    }
+    cx.globalAlpha = 1;
+    if (dead) flakes = flakes.filter((f) => !f.dead);
+  }
+
+  function start() {
+    if (REDUCE || running) return;
+    running = true; requestAnimationFrame(frame);
+  }
+  function stop() { running = false; if (cx) cx.clearRect(0, 0, W, H); }
+
+  /* ---------- تشخیص فصل ---------- */
+  function sync() {
+    const n = $("seasonName");
+    const w = !!n && n.textContent.trim() === "زمستان";
+    root.classList.toggle("winter", w);
+    if (w) { build(); start(); } else stop();
+  }
+  const nameEl = $("seasonName");
+  if (nameEl) new MutationObserver(sync).observe(nameEl, { childList: true, characterData: true, subtree: true });
+  sync();
+})();
 </body>
 </html>
