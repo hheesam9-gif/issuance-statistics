@@ -4012,14 +4012,15 @@ async function startLive() {
       box.appendChild(f);
     }
 
-    /* کلاه بابانوئل */
+    /* کلاه بابانوئل (اگه init متن آواتار رو عوض کرد، دوباره اضافه می‌شه) */
     const av = $("avatar");
     if (av) {
-      av.insertAdjacentHTML("beforeend",
-        '<svg class="w-hat" viewBox="0 0 40 36" aria-hidden="true"><path d="M4 30 C6 10 20 2 34 8 C30 14 30 22 32 30Z" fill="#ff4d6a"/>' +
-        '<rect x="2" y="26" width="32" height="9" rx="4.5" fill="#fff"/><circle cx="35" cy="8" r="5" fill="#fff"/></svg>');
+      const hat = '<svg class="w-hat" viewBox="0 0 40 36" aria-hidden="true"><path d="M4 30 C6 10 20 2 34 8 C30 14 30 22 32 30Z" fill="#ff4d6a"/>' +
+        '<rect x="2" y="26" width="32" height="9" rx="4.5" fill="#fff"/><circle cx="35" cy="8" r="5" fill="#fff"/></svg>';
+      const addHat = () => { if (!av.querySelector(".w-hat")) av.insertAdjacentHTML("beforeend", hat); };
+      addHat();
+      new MutationObserver(addHat).observe(av, { childList: true });
     }
-
     /* ❄ کنار خوش‌اومدید */
     const greet = document.querySelector(".greet");
     if (greet) {
