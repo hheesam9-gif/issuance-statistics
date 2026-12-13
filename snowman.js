@@ -1,10 +1,10 @@
 /* ⛄ آدم‌برفی سخنگو — فقط وقتی تم «زمستان» فعاله دیده می‌شه
-   استفاده: قبل از </body> بنویس  <script src="snowman.js?v=1"></script>  */
+   استفاده: قبل از </body> بنویس  <script src="snowman.js?v=3"></script>  */
 (function () {
   "use strict";
 
-  /* متن‌های خیلی عاشقانه برای پنل کاری خاموشن؛ اگه می‌خوای بیان، true کن */
-  const SHOW_FLIRTY = false;
+  /* متن‌های عاشقانه: true = روشن ، false = خاموش */
+  const SHOW_FLIRTY = true;
 
   const MESSAGES = [
     // لباس گرم و مراقبت
@@ -40,7 +40,32 @@
     "آفرین! امروزم عالی هستی ✨",
     "رکورد بزن تا برف بیشتری بباره ❄️",
     "تو فقط بخند، دنیای من گرم می‌شه 😊",
-    "برف میاد و هوا سرده، ولی لبخندت از همه‌چی گرم‌تره ❄️"
+    "برف میاد و هوا سرده، ولی لبخندت از همه‌چی گرم‌تره ❄️",
+    "از صبح اینجا وایسادم، یه نفر نگفت بشین! 🥲",
+    "دماغم هویجه، لطفاً گازش نزن 🥕",
+    "من تنها کارمندیم که تابستون مرخصی اجباری دارم 😎",
+    "بخاری رو نزدیک من نیار، شوخی ندارم! 🔥🚫",
+    "رژیم گرفتم، فقط برف می‌خورم ❄️",
+    "شکایتت رو به سازمان آدم‌برفی‌ها می‌برم! 📝",
+    "هر چی زدی، آخرش پای خودت می‌نویسم 😂",
+    "من سرما نمی‌خورم، سرما منو خورده! 🥶",
+    "پا ندارم، وگرنه فرار می‌کردم 🏃",
+    "حقوق من فقط یه شال‌گردنه، اونم قسطی 🧣",
+    "انگشتت یخ نزد این‌قدر منو زدی؟ 🧤",
+    "من خونسردترین همکارتم! 😌",
+    "آب‌درمانی نه، لطفاً! من خودم آبم 💧",
+    "اگه ناپدید شدم، تو آفتاب دنبالم بگرد ☀️",
+    "دکمه‌ی آسانسور نیستم که تندتند می‌زنی! 🛗",
+    "یخمک خودتی! 😜",
+    "الان وقت کاره، ولی باشه، یه دونه دیگه بزن 🤫",
+    "من برفی به دنیا اومدم، تو چرا این‌قدر باحال؟ 😄",
+    "زیرم رو نگاه نکن، پا در کار نیست 🙈",
+    "با این سرعت کلیک، تایپیست خوبی می‌شی ⌨️",
+    "یه هویج اضافه داری؟ دماغم لق شده 🥕",
+    "من نه خواب دارم نه پتو، تو برو استراحت کن 😴",
+    "اخبار هواشناسی: احتمال بارش کلیک، صددرصد 📺",
+    "کلاهم کج شد، خیالت راحت شد؟ 🎩",
+    "آدم‌برفی هم آدمه... تقریباً! 🤔"
   ];
 
   const FLIRTY = [
@@ -53,7 +78,29 @@
     "زمستون بدون تو از قطب شمالم سردتره 🥶",
     "من آب می‌شم، ولی دلم نمی‌خواد از یادت برم 🥺",
     "حتی اگه دنیا یخ بزنه، دلم با فکر تو گرمه ❤️",
-    "اخطار! زدن این آدم‌برفی ممکنه باعث عاشق شدن بشه 🚨"
+    "اخطار! زدن این آدم‌برفی ممکنه باعث عاشق شدن بشه 🚨",
+    "از وقتی اومدی، دارم از خجالت آب می‌شم 🫠",
+    "لبخندت رو که دیدم، هویجم سرخ شد 🥕❤️",
+    "قلب ندارم، ولی یه چیزی این تو تالاپ‌تالاپ می‌کنه 💓",
+    "بین این همه دونه‌ی برف، تو تک‌دونه‌ای ❄️",
+    "تو که باشی، زمستونم بهاره 🌸",
+    "دلم می‌خواست دست داشتم، یه چایی برات می‌ریختم ☕❤️",
+    "هر دونه برف امروز یه سلام از طرف منه 🤍",
+    "چشم‌هام دکمه‌ست، ولی فقط تو رو می‌بینه 👀",
+    "شال‌گردنم مال تو، تو فقط سرما نخور 🧣",
+    "حال دلت چطوره؟ امیدوارم گرمِ گرم باشه ❤️",
+    "تو قشنگ‌ترین اتفاق این زمستونی ✨",
+    "من آدم‌برفی‌ام، ولی با تو دلم تابستونیه ☀️",
+    "اگه خسته‌ای، بدون یکی اینجا طرفدارته 🤍",
+    "خنده‌هاتو جمع می‌کنم برای شبای سرد 🌙",
+    "کاش ساعت کاری من فقط دیدن تو بود 🥰",
+    "برف قشنگه، ولی نه به قشنگی ذوق کردنت ❄️",
+    "یه دونه برف آرزو کرد، تو اومدی ⭐",
+    "تو لبخند بزن، آب شدنش با من 🫠",
+    "امروز کسی بهت گفته چقدر خوبی؟ من گفتم 💙",
+    "اگه دلت گرفت بیا پیشم، گوش دارم... خیالی! 🤍",
+    "تو رو که می‌بینم یادم می‌ره یخی‌ام ❤️",
+    "همیشه همین‌جام، منتظر یه کلیک از تو 🥺"
   ];
 
   const ALL = SHOW_FLIRTY ? MESSAGES.concat(FLIRTY) : MESSAGES;
@@ -112,8 +159,6 @@
       animation: sm2Point .8s ease-in-out infinite alternate; }
     @keyframes sm2Point { to { transform: translateX(9px); } }
 
-    .sm2-count { position: absolute; top: -2px; left: -6px; min-width: 28px; padding: 2px 7px; border-radius: 99px;
-      background: #ff4d6a; color: #fff; font: 700 12px Vazirmatn, sans-serif; direction: ltr; }
 
     .sm2-flake { position: fixed; z-index: 61; pointer-events: none; font-style: normal; }
 
@@ -136,15 +181,15 @@
     '<div class="sm2-bubble" role="status" aria-live="polite"></div>' +
     '<button type="button" class="sm2-btn" aria-label="آدم‌برفی؛ برای دیدن پیام کلیک کن">' +
       '<span class="sm2-ring"></span><span class="sm2-body">⛄</span>' +
-      '<span class="sm2-hand">👉</span><span class="sm2-count" hidden></span>' +
+      '<span class="sm2-hand">👉</span>' +
     '</button>';
   document.body.appendChild(wrap);
 
   const q = (s) => wrap.querySelector(s);
   const bubble = q(".sm2-bubble"), btn = q(".sm2-btn"), body = q(".sm2-body"),
-        ring = q(".sm2-ring"), hand = q(".sm2-hand"), count = q(".sm2-count");
+        ring = q(".sm2-ring"), hand = q(".sm2-hand");
 
-  let hits = 0, bag = [], last = "", hideTimer, idleTimer;
+  let hits = 0, hideTimer, idleTimer;
 
   function say(text, isHint) {
     bubble.classList.remove("show");
@@ -154,17 +199,22 @@
     bubble.classList.add("show");
   }
 
-  /* همه‌ی متن‌ها یک دور نمایش داده می‌شن، بعد دوباره بُر می‌خورن */
+  /* متن‌های دیده‌شده تو مرورگر ذخیره می‌شن تا بعد از رفرش هم تکرار نشن */
+  const KEY = "sm2_seen";
+  let seen = [];
+  try { seen = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) {}
+  if (!Array.isArray(seen)) seen = [];
+
   function nextMessage() {
-    if (!bag.length) {
-      bag = ALL.slice();
-      for (let i = bag.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [bag[i], bag[j]] = [bag[j], bag[i]];
-      }
-      if (bag[bag.length - 1] === last) bag.reverse();
+    let left = ALL.filter((m) => !seen.includes(m));
+    if (!left.length) {                     // همه دیده شدن؛ دور جدید
+      seen = seen.slice(-10);               // ده‌تای آخر فعلاً برنگردن
+      left = ALL.filter((m) => !seen.includes(m));
     }
-    return (last = bag.pop());
+    const msg = left[Math.floor(Math.random() * left.length)];
+    seen.push(msg);
+    try { localStorage.setItem(KEY, JSON.stringify(seen)); } catch (e) {}
+    return msg;
   }
 
   function snowBurst(n) {
@@ -194,15 +244,17 @@
     e.stopPropagation();                   // صدای کلیک عمومی دوبار پخش نشه
     hits++;
     hand.hidden = ring.hidden = true;
-    count.hidden = false;
-    count.textContent = "×" + hits;
     clearTimeout(hideTimer);
     clearTimeout(idleTimer);
 
     const special = hits % 10 === 0;
-    const text = hits === 1 ? "آخیش، بالاخره کلیک کردی! تو این زمستون لباس گرم بپوش 🧥❤️"
+    const text = (hits === 1 && !seen.length) ? "آخیش، بالاخره کلیک کردی! تو این زمستون لباس گرم بپوش 🧥❤️"
       : special ? `وای ${hits.toLocaleString("fa-IR")} تا ضربه! آب شدم رفت... 🫠💦`
       : nextMessage();
+    if (hits === 1 && !seen.length) {
+      seen.push(text);
+      try { localStorage.setItem(KEY, JSON.stringify(seen)); } catch (err) {}
+    }
 
     body.classList.remove("hit", "melt");
     void body.offsetWidth;
