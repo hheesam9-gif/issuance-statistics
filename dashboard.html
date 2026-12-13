@@ -1887,7 +1887,7 @@ function dayPay(count, dateStr) {
       spring: { blob1: [110, 200, 140], blob2: [255, 150, 190], blob3: [140, 225, 175], accent1: [86, 189, 122], accent2: [255, 133, 176] },
       summer: { blob1: [255, 170, 55],  blob2: [255, 110, 80],  blob3: [255, 205, 90],  accent1: [255, 150, 55],  accent2: [255, 99, 82]  },
       autumn: { blob1: [214, 124, 58],  blob2: [178, 84, 56],   blob3: [224, 168, 90],  accent1: [214, 122, 63],  accent2: [178, 88, 46]  },
-      winter: { blob1: [90, 150, 235],  blob2: [140, 108, 255], blob3: [175, 210, 255], accent1: [79, 141, 255],  accent2: [130, 118, 255] }
+      winter: { blob1: [120, 200, 255], blob2: [170, 150, 255], blob3: [210, 240, 255], accent1: [90, 190, 255], accent2: [150, 140, 255] }  
     },
     light: {
       spring: { blob1: [150, 220, 175], blob2: [255, 185, 210], blob3: [175, 235, 200], accent1: [46, 158, 95],   accent2: [230, 105, 150] },
@@ -3947,7 +3947,47 @@ async function startLive() {
       opacity: 0; transform: translateY(8px) scale(.85); transform-origin: 100% 100%; pointer-events: none;
       transition: opacity .25s ease, transform .35s cubic-bezier(.34, 1.56, .64, 1); }
     .w-bubble.show { opacity: 1; transform: none; }
+/* شفق قطبی */
+html.winter .bg::before {
+  content: ""; position: absolute; inset: -20% -10% 35% -10%; pointer-events: none;
+  background: linear-gradient(100deg, transparent 15%, rgba(47,211,167,.30) 38%, rgba(109,91,255,.28) 62%, transparent 85%);
+  filter: blur(60px); mix-blend-mode: screen;
+  animation: wAurora 16s ease-in-out infinite alternate;
+}
+html.winter[data-theme="light"] .bg::before { opacity: .35; mix-blend-mode: normal; }
+@keyframes wAurora {
+  0%   { transform: translateX(-12%) skewX(-8deg); opacity: .5; }
+  100% { transform: translateX(12%) skewX(8deg);  opacity: .95; }
+}
 
+/* چراغ‌های چشمک‌زن */
+.w-lights { position: fixed; top: 0; left: 0; right: 0; height: 22px; z-index: 5; pointer-events: none; display: none; }
+html.winter .w-lights { display: flex; justify-content: space-around; align-items: flex-start; }
+.w-lights::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.3), transparent); }
+.w-lights i { margin-top: 2px; width: 8px; height: 13px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  background: var(--c); box-shadow: 0 0 12px 2px var(--c);
+  animation: wTwinkle 2.2s ease-in-out infinite; animation-delay: var(--d); }
+@keyframes wTwinkle { 50% { opacity: .25; transform: scale(.85); } }
+
+/* یخ‌آویز */
+.w-ice { position: absolute; top: 20px; left: 0; width: 100%; height: 38px; z-index: 3; pointer-events: none; display: none; }
+html.winter .w-ice { display: block; }
+.w-ice path { fill: rgba(200,230,255,.6); }
+
+/* شیشه‌ی یخ‌زده */
+html.winter .box { border-color: rgba(190,220,255,.35); }
+html.winter .pane-main::before, html.winter .pane-side::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
+  background:
+    radial-gradient(60% 40% at 0% 100%, rgba(170,210,255,.12), transparent 70%),
+    radial-gradient(60% 40% at 100% 100%, rgba(170,210,255,.12), transparent 70%);
+}
+.pane { position: relative; }
+html.winter .bell:hover {
+  box-shadow: 0 0 22px rgba(160,210,255,.55), inset 0 0 12px rgba(255,255,255,.25);
+  border-color: #bfe0ff;
+}
     @media (prefers-reduced-motion: reduce) { .w-sm, .w-in { animation: none !important; } }
   `;
   document.head.appendChild(st);
@@ -4011,7 +4051,25 @@ async function startLive() {
       f.innerHTML = '<svg viewBox="0 0 400 26" preserveAspectRatio="none"><path d="M0 0H400V8 C390 8 388 16 378 16 C368 16 366 8 352 8 C338 8 336 20 322 20 C308 20 306 9 290 9 C276 9 272 14 260 14 C248 14 244 7 228 7 C214 7 212 18 198 18 C184 18 182 8 166 8 C152 8 148 13 136 13 C124 13 120 6 106 6 C92 6 90 19 76 19 C62 19 60 9 46 9 C32 9 28 15 16 15 C8 15 4 10 0 10Z"/></svg>';
       box.appendChild(f);
     }
+    /* یخ‌آویز */
+    if (box) {
+      box.insertAdjacentHTML("beforeend",
+        '<svg class="w-ice" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true">' +
+        '<path d="M20 0 L26 28 L32 0Z M70 0 L75 18 L82 0Z M130 0 L137 34 L146 0Z M200 0 L205 14 L212 0Z M260 0 L267 30 L276 0Z M330 0 L335 20 L342 0Z M370 0 L375 12 L382 0Z"/></svg>');
+    }
 
+    /* چراغ‌های چشمک‌زن */
+    const lights = document.createElement("div");
+    lights.className = "w-lights";
+    lights.setAttribute("aria-hidden", "true");
+    const LC = ["#ff4d6a", "#2fd3a7", "#fbbf24", "#4f8dff", "#c084fc"];
+    for (let i = 0; i < 24; i++) {
+      const b = document.createElement("i");
+      b.style.setProperty("--c", LC[i % LC.length]);
+      b.style.setProperty("--d", (i * 0.17).toFixed(2) + "s");
+      lights.appendChild(b);
+    }
+    document.body.appendChild(lights);
     /* کلاه بابانوئل (اگه init متن آواتار رو عوض کرد، دوباره اضافه می‌شه) */
     const av = $("avatar");
     if (av) {
@@ -4093,7 +4151,7 @@ async function startLive() {
     t += 0.016;
     const wind = Math.sin(t * 0.35) * 0.45;
     const light = root.getAttribute("data-theme") === "light";
-    const spr = light ? sB : sW;
+    const spr = light ? sprB : sprW;
     cx.clearRect(0, 0, W, H);
     cx.fillStyle = light ? "#7aa2e8" : "#ffffff";
     cx.textAlign = "center"; cx.textBaseline = "middle";
