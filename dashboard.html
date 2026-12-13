@@ -4296,5 +4296,119 @@ if (boxC) {
 })();
 </script>
 <script src="snowman.js?v=5"></script>
+<script>
+/* 🧊 لبه‌ی برفی و قندیل‌های شیشه‌ای */
+(function () {
+  const box = document.querySelector(".box");
+  if (!box || box.querySelector(".ice2")) return;
+
+  const css = document.createElement("style");
+  css.textContent = `
+    .w-ice, .w-frost, .w-crystal { display: none !important; }
+    .ice2 { position: absolute; top: 0; left: 0; z-index: 3; display: none; overflow: visible; pointer-events: none;
+      filter: drop-shadow(0 4px 7px rgba(110,170,255,.35)); }
+    html.winter .ice2 { display: block; }
+    .ice2 .icicle { pointer-events: auto; cursor: pointer; transform-box: fill-box; transform-origin: 50% 0;
+      transition: transform .5s cubic-bezier(.34,1.6,.5,1), opacity .4s; }
+    .ice2 .icicle:hover { transform: scaleY(1.12); }
+    .ice2 .icicle.fall { transform: translateY(150px) rotate(25deg); opacity: 0; pointer-events: none;
+      transition: transform .7s cubic-bezier(.5,0,1,.6), opacity .7s ease-in; }
+    .ice2 .drop, .ice2 .star { transform-box: fill-box; transform-origin: center; opacity: 0; }
+    .ice2 .drop { fill: #cfe8ff; animation: ice2Drop var(--t) ease-in var(--d) infinite; }
+    .ice2 .star { fill: #fff; animation: ice2Star var(--t) ease-in-out var(--d) infinite; }
+    @keyframes ice2Drop { 0%, 70% { transform: translateY(0) scale(.3); opacity: 0; } 80% { transform: translateY(0) scale(1); opacity: 1; }
+      100% { transform: translateY(46px) scale(.8, 1.4); opacity: 0; } }
+    @keyframes ice2Star { 50% { opacity: 1; transform: scale(1.3) rotate(45deg); } }
+    @media (prefers-reduced-motion: reduce) { .ice2 .drop, .ice2 .star { animation: none; } }
+  `;
+  document.head.appendChild(css);
+
+  const NS = "http://www.w3.org/2000/svg";
+  const add = (tag, attrs, parent) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const timing = (el, t, d) => { el.style.setProperty("--t", t + "s"); el.style.setProperty("--d", d + "s"); };
+  const svg = add("svg", { class: "ice2", "aria-hidden": "true" }, box);
+  let lastW = 0;
+
+  function snap(g) {
+    if (g.classList.contains("fall")) return;
+    g.classList.add("fall");
+    try { window.sfx && window.sfx.play("scrub", Math.random()); } catch (e) {}
+    setTimeout(() => {
+      g.style.transition = "none";
+      g.classList.remove("fall");
+      g.style.transform = "scaleY(0)";
+      void g.getBoundingClientRect();
+      g.style.transition = "transform 2.2s ease-out";
+      g.style.transform = "";
+      setTimeout(() => { g.style.transition = ""; }, 2300);
+    }, 2500);
+  }
+
+  function draw() {
+    const W = box.clientWidth;
+    if (!W || W === lastW) return;
+    lastW = W;
+    const k = W < 560 ? 0.7 : 1;
+    svg.setAttribute("width", W);
+    svg.setAttribute("height", 34);
+    svg.textContent = "";
+
+    const defs = add("defs", {}, svg);
+    const grad = (id, stops) => {
+      const g = add("linearGradient", { id, x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+      stops.forEach(([o, c, a]) => add("stop", { offset: o, "stop-color": c, "stop-opacity": a }, g));
+    };
+    grad("ice2Ice", [[0, "#eaf6ff", .95], [.5, "#9fd0ff", .7], [1, "#7db8ff", .25]]);
+    grad("ice2Snow", [[0, "#ffffff", 1], [1, "#cfe3ff", .95]]);
+
+    for (let x = 34; x < W - 34; x += rnd(36, 90)) {
+      const n = Math.random() < .5 ? 3 : 1;
+      for (let j = 0; j < n; j++) {
+        const big = n === 1 || j === 1;
+        const cx = x + (j - (n > 1 ? 1 : 0)) * 8;
+        const w = (big ? rnd(7, 10) : rnd(4, 6)) * k;
+        const len = (big ? rnd(18, 26) : rnd(8, 13)) * k;
+        const y = 4;
+        const g = add("g", { class: "icicle" }, svg);
+        add("path", { fill: "url(#ice2Ice)", d:
+          `M${cx - w / 2} ${y} C${cx - w / 3} ${y + len * .45} ${cx - 1} ${y + len * .6} ${cx - .8} ${y + len - 1}` +
+          ` Q${cx} ${y + len + 1.5} ${cx + .8} ${y + len - 1}` +
+          ` C${cx + 1} ${y + len * .6} ${cx + w / 3} ${y + len * .45} ${cx + w / 2} ${y}Z` }, g);
+        add("path", { d: `M${cx - w / 5} ${y + 5} Q${cx - w / 8} ${y + len * .5} ${cx - .5} ${y + len * .72}`,
+          fill: "none", stroke: "#fff", "stroke-width": .9, "stroke-linecap": "round", opacity: .85 }, g);
+        g.addEventListener("pointerenter", (e) => { if (e.pointerType !== "touch") snap(g); });
+        g.addEventListener("pointerdown", () => snap(g));
+        if (big && Math.random() < .28) {
+          timing(add("circle", { class: "drop", cx, cy: y + len + 1, r: 1.7 }, svg), rnd(3.5, 7), rnd(0, 5));
+        }
+      }
+    }
+
+    let x = W, d = `M0 0 H${W} V16`;
+    while (x > 0) {
+      const step = Math.min(x, rnd(28, 70));
+      const edge = x > W - 30 || x - step < 30;
+      d += ` Q${x - step / 2} ${(edge ? rnd(11, 14) : rnd(6, 12)) * k} ${x - step} ${rnd(3.5, 6) * k}`;
+      x -= step;
+    }
+    add("path", { d: d + " Z", fill: "url(#ice2Snow)" }, svg);
+
+    for (let i = 0; i < Math.round(W / 110); i++) {
+      const sx = rnd(20, W - 20), sy = rnd(3, 8);
+      timing(add("path", { class: "star", d: `M${sx} ${sy - 4}L${sx + 1} ${sy - 1}L${sx + 4} ${sy}L${sx + 1} ${sy + 1}L${sx} ${sy + 4}L${sx - 1} ${sy + 1}L${sx - 4} ${sy}L${sx - 1} ${sy - 1}Z` }, svg), rnd(2, 4.5), rnd(0, 4));
+    }
+  }
+
+  if (window.ResizeObserver) new ResizeObserver(draw).observe(box);
+  else addEventListener("resize", draw);
+  draw();
+})();
+</script>
 </body>
 </html>
