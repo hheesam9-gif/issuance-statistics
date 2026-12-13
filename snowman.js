@@ -1,5 +1,5 @@
 /* ⛄ آدم‌برفی سخنگو — فقط وقتی تم «زمستان» فعاله دیده می‌شه
-   استفاده: قبل از </body> بنویس  <script src="snowman.js?v=1"></script>  */
+   استفاده: قبل از </body> بنویس  <script src="snowman.js?v=2"></script>  */
 (function () {
   "use strict";
 
@@ -112,8 +112,6 @@
       animation: sm2Point .8s ease-in-out infinite alternate; }
     @keyframes sm2Point { to { transform: translateX(9px); } }
 
-    .sm2-count { position: absolute; top: -2px; left: -6px; min-width: 28px; padding: 2px 7px; border-radius: 99px;
-      background: #ff4d6a; color: #fff; font: 700 12px Vazirmatn, sans-serif; direction: ltr; }
 
     .sm2-flake { position: fixed; z-index: 61; pointer-events: none; font-style: normal; }
 
@@ -136,13 +134,13 @@
     '<div class="sm2-bubble" role="status" aria-live="polite"></div>' +
     '<button type="button" class="sm2-btn" aria-label="آدم‌برفی؛ برای دیدن پیام کلیک کن">' +
       '<span class="sm2-ring"></span><span class="sm2-body">⛄</span>' +
-      '<span class="sm2-hand">👉</span><span class="sm2-count" hidden></span>' +
+      '<span class="sm2-hand">👉</span>' +
     '</button>';
   document.body.appendChild(wrap);
 
   const q = (s) => wrap.querySelector(s);
   const bubble = q(".sm2-bubble"), btn = q(".sm2-btn"), body = q(".sm2-body"),
-        ring = q(".sm2-ring"), hand = q(".sm2-hand"), count = q(".sm2-count");
+        ring = q(".sm2-ring"), hand = q(".sm2-hand");
 
   let hits = 0, bag = [], last = "", hideTimer, idleTimer;
 
@@ -194,8 +192,6 @@
     e.stopPropagation();                   // صدای کلیک عمومی دوبار پخش نشه
     hits++;
     hand.hidden = ring.hidden = true;
-    count.hidden = false;
-    count.textContent = "×" + hits;
     clearTimeout(hideTimer);
     clearTimeout(idleTimer);
 
