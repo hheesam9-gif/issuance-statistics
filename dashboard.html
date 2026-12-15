@@ -4583,35 +4583,71 @@ if (boxC) {
       pointer-events: none;
       font-style: normal;
     }
-    .sm2-body { position: relative; }
-    .sm2-eye {
-      position: absolute;
-      top: 31%;
-      width: 7%;
-      height: 7%;
-      border-radius: 50%;
-      background: #e8ecf8;
-      transform: scaleY(0);
-      transform-origin: 50% 50%;
-      animation: sm2Blink 4s infinite;
-      pointer-events: none;
+       .sm2-body { position: relative; }
+
+    .sm2-svg {
+      display: block;
+      width: 104px;
+      height: auto;
+      overflow: visible;
     }
-    .sm2-eye.l { left: 38%; }
-    .sm2-eye.r { left: 55%; }
-    @keyframes sm2Blink {
-      0%, 92%, 100% { transform: scaleY(0); }
-      95% { transform: scaleY(1); }
+
+    .sm2-eyes ellipse {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: sm2Wink 4s infinite;
     }
-.sm2-body img {
-  display: block;
-  width: 104px;
-  height: auto;
-  pointer-events: none;
-  -webkit-user-drag: none;
-}
-@media (max-width: 1400px) {
-  .sm2-body img { width: 58px; }
-}
+
+    @keyframes sm2Wink {
+      0%, 91%, 100% { transform: scaleY(1); }
+      94% { transform: scaleY(0.08); }
+    }
+
+    .sm2-armL {
+      transform-box: view-box;
+      transform-origin: 36px 82px;
+      animation: sm2WaveL 3s ease-in-out infinite;
+    }
+
+    .sm2-armR {
+      transform-box: view-box;
+      transform-origin: 84px 82px;
+      animation: sm2WaveR 3.4s ease-in-out infinite;
+    }
+
+    @keyframes sm2WaveL {
+      0%,100% { transform: rotate(0); }
+      50% { transform: rotate(-10deg); }
+    }
+
+    @keyframes sm2WaveR {
+      0%,100% { transform: rotate(0); }
+      50% { transform: rotate(14deg); }
+    }
+
+    .sm2-tail {
+      transform-box: view-box;
+      transform-origin: 72px 68px;
+      animation: sm2Sway 2.6s ease-in-out infinite;
+    }
+
+    @keyframes sm2Sway {
+      0%,100% { transform: rotate(-4deg); }
+      50% { transform: rotate(6deg); }
+    }
+
+    @media (max-width: 1400px) {
+      .sm2-svg { width: 58px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .sm2-eyes ellipse,
+      .sm2-armL,
+      .sm2-armR,
+      .sm2-tail {
+        animation: none !important;
+      }
+    }
     @media (max-width: 1400px) {
       .sm2 { right: 10px; }
       .sm2-btn { font-size: 58px; }
@@ -4628,14 +4664,84 @@ if (boxC) {
   `;
 
   document.head.appendChild(css);
+  const SNOWMAN_SVG = `
+  <svg class="sm2-svg" viewBox="0 0 120 154" aria-hidden="true">
+    <defs>
+      <radialGradient id="sm2g" cx="35%" cy="30%" r="80%">
+        <stop offset="0" stop-color="#ffffff"/>
+        <stop offset="0.6" stop-color="#e4eeff"/>
+        <stop offset="1" stop-color="#a9bff0"/>
+      </radialGradient>
+    </defs>
 
+    <ellipse cx="60" cy="150" rx="40" ry="4" fill="rgba(0,0,0,.25)"/>
+
+    <g class="sm2-armL" stroke="#6b4423" stroke-width="3.5" stroke-linecap="round" fill="none">
+      <path d="M36 82 L12 66"/>
+      <path d="M20 71 L14 61"/>
+      <path d="M20 71 L11 73"/>
+    </g>
+
+    <g class="sm2-armR" stroke="#6b4423" stroke-width="3.5" stroke-linecap="round" fill="none">
+      <path d="M84 82 L108 66"/>
+      <path d="M100 71 L106 61"/>
+      <path d="M100 71 L109 73"/>
+    </g>
+
+    <circle cx="60" cy="120" r="30" fill="url(#sm2g)"/>
+    <circle cx="60" cy="82" r="26" fill="url(#sm2g)"/>
+    <circle cx="60" cy="46" r="21" fill="url(#sm2g)"/>
+
+    <g fill="#2a2f55">
+      <circle cx="60" cy="80" r="2.4"/>
+      <circle cx="60" cy="92" r="2.4"/>
+      <circle cx="60" cy="116" r="2.4"/>
+    </g>
+
+    <g class="sm2-tail">
+      <rect x="66" y="68" width="10" height="28" rx="4" fill="#ff4d6a"/>
+      <rect x="66" y="76" width="10" height="4" fill="#fff"/>
+      <rect x="66" y="86" width="10" height="4" fill="#fff"/>
+    </g>
+
+    <rect x="37" y="62" width="46" height="12" rx="6" fill="#ff4d6a"/>
+    <rect x="46" y="62" width="4" height="12" fill="#fff"/>
+    <rect x="58" y="62" width="4" height="12" fill="#fff"/>
+    <rect x="70" y="62" width="4" height="12" fill="#fff"/>
+
+    <rect x="41" y="4" width="38" height="22" rx="3" fill="#1b1f3a"/>
+    <rect x="41" y="18" width="38" height="5" fill="#4f7bff"/>
+    <ellipse cx="60" cy="26" rx="27" ry="5" fill="#141831"/>
+
+    <circle cx="45" cy="55" r="4" fill="#ff8fc0" opacity=".5"/>
+    <circle cx="75" cy="55" r="4" fill="#ff8fc0" opacity=".5"/>
+
+    <g class="sm2-eyes">
+      <ellipse cx="52" cy="45" rx="2.8" ry="3.4" fill="#1b1f3a"/>
+      <ellipse cx="68" cy="45" rx="2.8" ry="3.4" fill="#1b1f3a"/>
+    </g>
+
+    <circle cx="53" cy="43.6" r="1" fill="#fff"/>
+    <circle cx="69" cy="43.6" r="1" fill="#fff"/>
+
+    <polygon points="60,50 82,54 60,57" fill="#ff8a2b"/>
+    <polygon points="60,50 82,54 60,52.5" fill="#ffb066"/>
+
+    <g fill="#1b1f3a">
+      <circle cx="50" cy="58" r="1.2"/>
+      <circle cx="54" cy="61" r="1.2"/>
+      <circle cx="60" cy="62" r="1.2"/>
+      <circle cx="66" cy="61" r="1.2"/>
+      <circle cx="70" cy="58" r="1.2"/>
+    </g>
+  </svg>`;
   const wrap = document.createElement("div");
   wrap.className = "sm2";
 
   wrap.innerHTML =
     '<div class="sm2-bubble" role="status" aria-live="polite"></div>' +
     '<button type="button" class="sm2-btn" aria-label="آدم‌برفی؛ برای دیدن پیام کلیک کن">' +
-      '<span class="sm2-ring"></span><span class="sm2-body"><img src="snowman.webp" alt="" draggable="false"><i class="sm2-eye l"></i><i class="sm2-eye r"></i></span>' +
+            '<span class="sm2-ring"></span><span class="sm2-body">' + SNOWMAN_SVG + '</span>' +
       '<span class="sm2-hand">👉</span>' +
     '</button>';
 
