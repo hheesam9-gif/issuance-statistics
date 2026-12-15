@@ -9658,5 +9658,105 @@ async function makePdf(btn){
 }
 })();
 </script>
+<!-- ===== ثبت سریع نام و سرگروه از داخل پنجره‌ی «بدون سرگروه» ===== -->
+<style id="nlq-style">
+.nl-edit{padding:5px 12px;border-radius:99px;font-size:12px;font-weight:700;background:rgba(47,123,255,.14);
+  border:1px solid var(--accent1);color:var(--text);box-shadow:none}
+.nl-edit:hover{filter:none;box-shadow:0 0 16px -4px var(--accent1)}
+.nl-form{grid-column:1/-1;width:100%;margin-top:10px;padding-top:10px;border-top:1px dashed var(--row-border);
+  display:grid;gap:8px;animation:paneIn .3s ease}
+.nl-form .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.nl-form input{padding:10px 12px;font-size:13px}
+.nl-form .btns{display:flex;gap:8px}
+.nl-form .btns button{flex:1;padding:9px;font-size:12px}
+#nlList .row{flex-wrap:wrap}
+@media(max-width:520px){.nl-form .two{grid-template-columns:1fr}}
+</style>
+
+<script id="nlq-script">
+(function(){
+"use strict";
+var $=function(i){return document.getElementById(i)};
+var list=$("nlList"),title=$("nlTitle");
+if(!list||!title)return;
+
+/* جدول مربوط به هر گروه (بر اساس عنوان پنجره) */
+var TABLES=[
+  {key:"ثالث",table:"agent_leaders",reload:"ldCheckBtn"},
+  {key:"غیر خودرویی",table:"agent_leaders_nonauto"},
+  {key:"بدنه",table:"agent_leaders_body"}
+];
+function curTable(){
+  var t=title.textContent;
+  for(var i=0;i<TABLES.length;i++)if(t.indexOf(TABLES[i].key)>-1)return TABLES[i].table;
+  return null;
+}
+function splitL(s){
+  return String(s||"").split(/\s*[-–—]\s*|[،,؛;|]/).map(function(x){return x.trim()}).filter(Boolean);
+}
+
+/* دکمه‌ی «ثبت» کنار هر ردیف */
+function decorate(){
+  list.querySelectorAll(".row").forEach(function(row){
+    if(row.querySelector(".nl-edit")||row.querySelector(".nl-form"))return;
+    var u=row.querySelector(".nl-u");if(!u)return;
+    var vals=row.querySelector(".vals");if(!vals)return;
+    var b=document.createElement("button");
+    b.type="button";b.className="nl-edit";b.textContent="ثبت";
+    b.addEventListener("click",function(){openForm(row,u.textContent)});
+    vals.appendChild(b);
+  });
+}
+new MutationObserver(decorate).observe(list,{childList:true,subtree:false});
+decorate();
+
+/* مقدار فعلی نماینده رو (اگه قبلاً چیزی داشته) از دیتابیس بخون */
+async function current(table,username){
+  var r=await supabaseClient.from(table).select("first_name,leaders").eq("username",username).maybeSingle();
+  return r.data||{};
+}
+
+async function openForm(row,username){
+  var old=row.querySelector(".nl-form");
+  if(old){old.remove();return}
+  var table=curTable();
+  if(!table){toast("گروه این پنجره تشخیص داده نشد","error");return}
+
+  var cur=await current(table,username);
+  var f=document.createElement("div");f.className="nl-form";
+  f.innerHTML=
+    '<div class="two">'+
+      '<input class="nl-n" type="text" placeholder="نام نماینده" autocomplete="off">'+
+      '<input class="nl-l" type="text" placeholder="سرگروه (چندتا با - یا ، جدا کن)" autocomplete="off">'+
+    '</div>'+
+    '<div class="btns"><button type="button" class="nl-ok">ذخیره</button><button type="button" class="secondary nl-no">انصراف</button></div>';
+  row.appendChild(f);
+
+  var inN=f.querySelector(".nl-n"),inL=f.querySelector(".nl-l");
+  inN.value=cur.first_name||"";
+  inL.value=(cur.leaders||[]).join(" - ");
+  (inN.value?inL:inN).focus();
+
+  f.querySelector(".nl-no").addEventListener("click",function(){f.remove()});
+  [inN,inL].forEach(function(i){i.addEventListener("keydown",function(e){if(e.key==="Enter")f.querySelector(".nl-ok").click()})});
+
+  f.querySelector(".nl-ok").addEventListener("click",async function(){
+    var name=inN.value.trim(),leaders=splitL(inL.value);
+    if(!name||!leaders.length){toast("هم نام و هم حداقل یک سرگروه رو وارد کن","error");return}
+    var btn=this;btn.disabled=true;
+    var r=await supabaseClient.from(table).upsert(
+      {username:username,first_name:name,leaders:leaders,updated_at:new Date().toISOString()},
+      {onConflict:"username"});
+    btn.disabled=false;
+    if(r.error){toast("ثبت نشد: "+explainError(r.error),"error");return}
+    toast("«"+username+"» ثبت شد: "+name+" ← "+leaders.join(" ، "),"ok");
+    row.remove();
+    var c=$("nlCount");
+    if(c&&!isNaN(parseInt(c.textContent,10)))c.textContent=Math.max(0,parseInt(c.textContent,10)-1);
+    if(!list.querySelector(".row"))list.appendChild(hintEl("همه‌ی نماینده‌ها سرگروه و نام دارن 🎉"));
+  });
+}
+})();
+</script>
 </body>
 </html>
