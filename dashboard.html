@@ -4583,6 +4583,25 @@ if (boxC) {
       pointer-events: none;
       font-style: normal;
     }
+    .sm2-body { position: relative; }
+    .sm2-eye {
+      position: absolute;
+      top: 31%;
+      width: 7%;
+      height: 7%;
+      border-radius: 50%;
+      background: #e8ecf8;
+      transform: scaleY(0);
+      transform-origin: 50% 50%;
+      animation: sm2Blink 4s infinite;
+      pointer-events: none;
+    }
+    .sm2-eye.l { left: 38%; }
+    .sm2-eye.r { left: 55%; }
+    @keyframes sm2Blink {
+      0%, 92%, 100% { transform: scaleY(0); }
+      95% { transform: scaleY(1); }
+    }
 .sm2-body img {
   display: block;
   width: 104px;
@@ -4616,7 +4635,7 @@ if (boxC) {
   wrap.innerHTML =
     '<div class="sm2-bubble" role="status" aria-live="polite"></div>' +
     '<button type="button" class="sm2-btn" aria-label="آدم‌برفی؛ برای دیدن پیام کلیک کن">' +
-      '<span class="sm2-ring"></span><span class="sm2-body"><img src="snowman.webp" alt="" draggable="false"></span>' +
+      '<span class="sm2-ring"></span><span class="sm2-body"><img src="snowman.webp" alt="" draggable="false"><i class="sm2-eye l"></i><i class="sm2-eye r"></i></span>' +
       '<span class="sm2-hand">👉</span>' +
     '</button>';
 
