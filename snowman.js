@@ -285,7 +285,16 @@
       pointer-events: none;
       font-style: normal;
     }
-
+.sm2-body img {
+  display: block;
+  width: 104px;
+  height: auto;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+@media (max-width: 1400px) {
+  .sm2-body img { width: 58px; }
+}
     @media (max-width: 1400px) {
       .sm2 { right: 10px; }
       .sm2-btn { font-size: 58px; }
@@ -309,7 +318,7 @@
   wrap.innerHTML =
     '<div class="sm2-bubble" role="status" aria-live="polite"></div>' +
     '<button type="button" class="sm2-btn" aria-label="آدم‌برفی؛ برای دیدن پیام کلیک کن">' +
-      '<span class="sm2-ring"></span><span class="sm2-body">⛄</span>' +
+      '<span class="sm2-ring"></span><span class="sm2-body"><img src="snowman.webp" alt="" draggable="false"></span>' +
       '<span class="sm2-hand">👉</span>' +
     '</button>';
 
