@@ -85,6 +85,7 @@
       const count = TEST ?? Number(row.querySelector(".num-main").textContent);
       if (count < 20) return;
       row.classList.add(count >= 30 ? "y-gold" : "y-silver");
+      if (count < 30) row.querySelector(".tier-badge").textContent = "20 الا 29";
       if (count >= 30) row.prepend(melons());
       row.appendChild(layer("y-frame"));
     });
